@@ -1,0 +1,91 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tab-manager"
+dynamic = ["version"]
+description = "Browser tab extraction and management CLI"
+readme = "README.md"
+requires-python = ">=3.8"
+license = "MIT"
+keywords = ["browser", "tabs", "jira", "confluence", "productivity"]
+authors = [
+    { name = "Browser Tab Manager" }
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Python :: Implementation :: PyPy",
+]
+dependencies = [
+    "typer[all]>=0.9.0",
+    "tinydb>=4.8.0",
+    "rich>=13.0.0",
+    "pydantic>=2.0.0",
+]
+
+[project.urls]
+Documentation = "https://github.com/unknown/tab-manager#readme"
+Issues = "https://github.com/unknown/tab-manager/issues"
+Source = "https://github.com/unknown/tab-manager"
+
+[project.scripts]
+tab-manager = "tab_manager.cli:app"
+
+[tool.hatch.version]
+path = "src/tab_manager/__about__.py"
+
+[tool.hatch.envs.default]
+dependencies = [
+    "coverage[toml]>=6.5",
+    "pytest",
+]
+
+[tool.hatch.envs.default.scripts]
+test = "pytest {args:tests}"
+test-cov = "coverage run -m pytest {args:tests}"
+cov-report = [
+    "- coverage combine",
+    "coverage report",
+]
+cov = [
+    "test-cov",
+    "cov-report",
+]
+
+[[tool.hatch.envs.all.matrix]]
+python = ["3.8", "3.9", "3.10", "3.11", "3.12"]
+
+[tool.hatch.envs.types]
+dependencies = [
+    "mypy>=1.0.0",
+]
+
+[tool.hatch.envs.types.scripts]
+check = "mypy --install-types --non-interactive {args:src/tab_manager tests}"
+
+[tool.coverage.run]
+source_pkgs = ["tab_manager", "tests"]
+branch = true
+parallel = true
+omit = [
+    "src/tab_manager/__about__.py",
+]
+
+[tool.coverage.paths]
+tab_manager = ["src/tab_manager", "*/tab-manager/src/tab_manager"]
+tests = ["tests", "*/tab-manager/tests"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "no cov",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+]
