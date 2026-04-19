@@ -1,0 +1,146 @@
+Detected TinyDB format (_default table)
+Skipping item 1: invalid URL format: chrome://history/syncedTabs
+Skipping item 18: invalid URL format: chrome://newtab/
+Skipping item 383: invalid URL format: chrome-extension://chphlpgkkbolifaimnlloiipkdnihall/onetab.html
+Skipping item 492: invalid URL format: chrome://history/
+Skipping item 614: invalid URL format: chrome://settings/cookies/detail?site=api.beatport.com
+Skipping item 865: invalid URL format: chrome://downloads/
+Skipping item 1738: invalid URL format: file:///Users/bweislak/Desktop/mca-25-00053.pdf
+Skipping item 1778: invalid URL format: file:///Users/bweislak/Desktop/jrfm-12-00111.pdf
+Skipping item 1796: invalid URL format: file:///Users/bweislak/Desktop/SSRN-id2645882.pdf
+Skipping item 2905: invalid URL format: chrome-extension://cnjifjpddelmedmihgijeibhnjfabmlf/settings.html?section=interpreter
+Skipping item 2992: invalid URL format: chrome-extension://cnjifjpddelmedmihgijeibhnjfabmlf/settings.html?section=templates&template=17485285927680jkdgh01j
+
+Found 3190 tabs (0 Atlassian) in tabs.db
+Discovery date: 2025-09-16 23:49:23
+  Importing tabs... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%
+
+Import complete!
+  New tabs: 3190
+  Updated tabs: 0
+  Total processed: 3190
+Skipping item 1: invalid URL format: chrome://history/syncedTabs
+Skipping item 19: invalid URL format: chrome://newtab/
+Skipping item 49: invalid URL format: chrome://newtab/
+
+Found 105 tabs (0 Atlassian) in tabs_20250517_Session_13392010052769175.json
+Discovery date: 2025-09-15 18:46:56
+  Importing tabs... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%
+
+Import complete!
+  New tabs: 2
+  Updated tabs: 103
+  Total processed: 105
+Skipping item 164: invalid URL format: chrome-extension://cnjifjpddelmedmihgijeibhnjfabmlf/settings.html?section=interpreter
+Skipping item 165: invalid URL format: chrome://history/syncedTabs
+Skipping item 249: invalid URL format: chrome://newtab/
+Skipping item 256: invalid URL format: chrome-extension://cnjifjpddelmedmihgijeibhnjfabmlf/settings.html?section=templates&template=17485285927680jkdgh01j
+Skipping item 333: invalid URL format: chrome://newtab/
+
+Found 388 tabs (0 Atlassian) in tabs_20250916_Session_1.json
+Discovery date: 2025-09-16 23:47:04
+  Importing tabs... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%
+
+Import complete!
+  New tabs: 7
+  Updated tabs: 381
+  Total processed: 388
+Skipping item 61: invalid URL format: chrome://newtab/
+Skipping item 226: invalid URL format: chrome-extension://cnjifjpddelmedmihgijeibhnjfabmlf/settings.html?section=interpreter
+Skipping item 227: invalid URL format: chrome://history/syncedTabs
+Skipping item 311: invalid URL format: chrome://newtab/
+Skipping item 318: invalid URL format: chrome-extension://cnjifjpddelmedmihgijeibhnjfabmlf/settings.html?section=templates&template=17485285927680jkdgh01j
+
+Found 389 tabs (0 Atlassian) in tabs_20250916_Session_2.json
+Discovery date: 2025-09-16 23:47:47
+  Importing tabs... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%
+
+Import complete!
+  New tabs: 0
+  Updated tabs: 389
+  Total processed: 389
+Skipping item 183: invalid URL format: chrome://history/syncedTabs
+Skipping item 287: invalid URL format: chrome://newtab/
+Skipping item 294: invalid URL format: chrome-extension://cnjifjpddelmedmihgijeibhnjfabmlf/settings.html?section=templates&template=17485285927680jkdgh01j
+Skipping item 427: invalid URL format: chrome://newtab/
+Skipping item 517: invalid URL format: chrome-extension://cnjifjpddelmedmihgijeibhnjfabmlf/settings.html?section=interpreter
+
+Found 513 tabs (0 Atlassian) in tabs_20250916_Session_3.json
+Discovery date: 2025-09-16 23:48:35
+  Importing tabs... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%
+
+Import complete!
+  New tabs: 1
+  Updated tabs: 512
+  Total processed: 513
+Skipping item 0: invalid URL format: chrome://newtab/
+Skipping item 41: invalid URL format: chrome://newtab/
+Skipping item 69: invalid URL format: chrome://newtab/
+Skipping item 163: invalid URL format: chrome://newtab/
+Skipping item 186: invalid URL format: chrome://newtab/
+Skipping item 193: missing url
+Skipping item 241: invalid URL format: chrome://newtab/
+Skipping item 326: invalid URL format: chrome://newtab/
+Skipping item 370: invalid URL format: chrome-extension://chphlpgkkbolifaimnlloiipkdnihall/onetab.html
+Skipping item 371: invalid URL format: chrome://newtab/
+Skipping item 451: invalid URL format: chrome://newtab/
+
+Found 453 tabs (0 Atlassian) in tabs_chromesession.json
+Discovery date: 2025-05-11 13:24:09
+  Importing tabs... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%
+
+Import complete!
+  New tabs: 5
+  Updated tabs: 448
+  Total processed: 453
+
+Found 1019 tabs (0 Atlassian) in tabs_mobile.json
+Discovery date: 2025-05-17 10:51:27
+  Importing tabs... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%
+
+Import complete!
+  New tabs: 0
+  Updated tabs: 1019
+  Total processed: 1019
+Skipping item 21: invalid URL format: chrome://history/
+Skipping item 147: invalid URL format: chrome://settings/cookies/detail?site=api.beatport.com
+
+Found 357 tabs (0 Atlassian) in tabs_onetab.json
+Discovery date: 2025-05-18 13:31:47
+  Importing tabs... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%
+
+Import complete!
+  New tabs: 0
+  Updated tabs: 357
+  Total processed: 357
+Skipping item 48: invalid URL format: chrome://newtab/
+Skipping item 49: invalid URL format: chrome://downloads/
+Skipping item 50: invalid URL format: chrome-extension://chphlpgkkbolifaimnlloiipkdnihall/onetab.html
+Skipping item 199: invalid URL format: chrome://newtab/
+Skipping item 364: invalid URL format: chrome-extension://chphlpgkkbolifaimnlloiipkdnihall/onetab.html
+Skipping item 513: invalid URL format: chrome://newtab/
+Skipping item 681: invalid URL format: chrome-extension://chphlpgkkbolifaimnlloiipkdnihall/onetab.html
+Skipping item 682: invalid URL format: chrome://newtab/
+Skipping item 805: invalid URL format: chrome://newtab/
+Skipping item 911: invalid URL format: chrome://newtab/
+
+Found 1007 tabs (0 Atlassian) in tabs_tabsoutliner.json
+Discovery date: 2025-05-18 14:06:04
+  Importing tabs... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%
+
+Import complete!
+  New tabs: 0
+  Updated tabs: 1007
+  Total processed: 1007
+Skipping item 719: invalid URL format: file:///Users/bweislak/Desktop/mca-25-00053.pdf
+Skipping item 760: invalid URL format: file:///Users/bweislak/Desktop/jrfm-12-00111.pdf
+Skipping item 778: invalid URL format: file:///Users/bweislak/Desktop/SSRN-id2645882.pdf
+
+Found 776 tabs (0 Atlassian) in tabs_workona.json
+Discovery date: 2025-05-18 13:46:02
+  Importing tabs... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%
+
+Import complete!
+  New tabs: 0
+  Updated tabs: 776
+  Total processed: 776

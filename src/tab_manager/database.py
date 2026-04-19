@@ -244,6 +244,27 @@ class TabDatabase:
         )
         return len(result) > 0
 
+    def bulk_update_tab_status(self, urls: List[str], status: TabStatus) -> int:
+        """Update the status of multiple tabs efficiently.
+
+        Args:
+            urls: List of URLs to update
+            status: New status to set
+
+        Returns:
+            Number of tabs successfully updated
+        """
+        TabQuery = Query()
+        updated_count = 0
+        for url in urls:
+            result = self.tabs_table.update(
+                {'status': status.value},
+                TabQuery.url == url
+            )
+            if result:
+                updated_count += 1
+        return updated_count
+
     def get_stats(self) -> Dict[str, int]:
         """Get database statistics.
 

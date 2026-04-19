@@ -1,9 +1,12 @@
 """CLI interface for tab-manager."""
 
 import json
+import subprocess
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 import typer
 from rich.console import Console
@@ -13,6 +16,7 @@ from rich import print
 
 from .__about__ import __version__
 from .database import TabDatabase
+from .exporter import TabExporter, DEFAULT_CHUNK_SIZE
 from .extractor import SessionExtractor
 from .models import Tab, TabType, TabStatus
 
@@ -143,7 +147,10 @@ def import_json(
         help="Show what would be imported without saving to database"
     )
 ):
-    """Import tabs from a JSON file with title, url, and group fields."""
+    """Import tabs from a JSON file with title, url, and group fields.
+
+    Supports both plain JSON arrays and TinyDB format (with _default wrapper).
+    """
 
     json_path = Path(file_path)
 
@@ -161,10 +168,31 @@ def import_json(
     try:
         # Read and parse JSON
         with open(json_path, 'r') as f:
-            tab_data_list = json.load(f)
+            raw_data = json.load(f)
 
-        if not (hasattr(tab_data_list, '__iter__') and not isinstance(tab_data_list, str)):
-            console.print("[red]JSON file must contain an array of tab objects[/red]")
+        # Handle TinyDB format: {"_default": {"1": {...}, "2": {...}, ...}}
+        # or {"tabs": {"1": {...}, ...}} or other table names
+        if isinstance(raw_data, dict):
+            # Check for TinyDB format with _default or other table names
+            if "_default" in raw_data:
+                table_data = raw_data["_default"]
+                tab_data_list = list(table_data.values())
+                console.print(f"[blue]Detected TinyDB format (_default table)[/blue]")
+            elif "tabs" in raw_data:
+                table_data = raw_data["tabs"]
+                tab_data_list = list(table_data.values())
+                console.print(f"[blue]Detected TinyDB format (tabs table)[/blue]")
+            elif all(key.isdigit() for key in raw_data.keys()):
+                # Direct numbered keys format: {"1": {...}, "2": {...}}
+                tab_data_list = list(raw_data.values())
+                console.print(f"[blue]Detected numbered keys format[/blue]")
+            else:
+                console.print("[red]JSON file must contain an array of tab objects or TinyDB format[/red]")
+                raise typer.Exit(1)
+        elif isinstance(raw_data, list):
+            tab_data_list = raw_data
+        else:
+            console.print("[red]JSON file must contain an array of tab objects or TinyDB format[/red]")
             raise typer.Exit(1)
 
         tabs_to_import = []
@@ -272,8 +300,8 @@ def import_json(
         db.close()
 
 
-@app.command()
-def list(
+@app.command(name="list")
+def list_tabs(
     type_filter: Optional[str] = typer.Option(
         None,
         "--type",
@@ -445,6 +473,340 @@ def stats():
 
     finally:
         db.close()
+
+
+@app.command()
+def export(
+    output: str = typer.Argument(..., help="Output file path for exported URLs"),
+    chunk_size: int = typer.Option(
+        DEFAULT_CHUNK_SIZE,
+        "--chunk-size",
+        "-c",
+        help=f"Maximum number of URLs per file. Default is {DEFAULT_CHUNK_SIZE}."
+    ),
+    type_filter: Optional[str] = typer.Option(
+        None,
+        "--type",
+        "-t",
+        help="Filter by tab type (jira, confluence, other, atlassian)"
+    ),
+    status_filter: Optional[str] = typer.Option(
+        None,
+        "--status",
+        "-s",
+        help="Filter by status (discovered, processed)"
+    ),
+    group: Optional[str] = typer.Option(
+        None,
+        "--group",
+        "-g",
+        help="Filter by tab group name"
+    ),
+):
+    """Export all URLs to plain text file(s), one URL per line.
+
+    Output is chunked based on --chunk-size (default 500 URLs per file).
+    When multiple files are created, they are named with _001, _002, etc. suffixes.
+    """
+
+    db = TabDatabase()
+
+    try:
+        # Parse filters
+        tab_type = None
+        if type_filter:
+            if type_filter.lower() == "atlassian":
+                # Will be handled separately
+                pass
+            else:
+                try:
+                    tab_type = TabType(type_filter.lower())
+                except ValueError:
+                    console.print(f"[red]Invalid tab type: {type_filter}. Use: jira, confluence, other, atlassian[/red]")
+                    raise typer.Exit(1)
+
+        tab_status = None
+        if status_filter:
+            try:
+                tab_status = TabStatus(status_filter.lower())
+            except ValueError:
+                console.print(f"[red]Invalid status: {status_filter}. Use: discovered, processed[/red]")
+                raise typer.Exit(1)
+
+        # Get tabs based on filters
+        if type_filter and type_filter.lower() == "atlassian":
+            tabs = db.list_atlassian_tabs(status=tab_status)
+        else:
+            tabs = db.list_tabs(tab_type=tab_type, status=tab_status, group=group)
+
+        if not tabs:
+            console.print("[yellow]No tabs found matching the criteria.[/yellow]")
+            return
+
+        # Export using the exporter
+        exporter = TabExporter(db=db, chunk_size=chunk_size)
+        output_path = Path(output)
+        output_files = exporter.export_urls_from_tabs(tabs, output_path)
+
+        if not output_files:
+            console.print("[yellow]No URLs exported.[/yellow]")
+            return
+
+        console.print(f"[green]Exported {len(tabs)} URLs to {len(output_files)} file(s):[/green]")
+        for file_path in output_files:
+            console.print(f"  {file_path}")
+
+    finally:
+        db.close()
+
+
+@app.command()
+def archive(
+    type_filter: Optional[str] = typer.Option(
+        None,
+        "--type",
+        "-t",
+        help="Filter by tab type (jira, confluence, github, zerohedge, other)"
+    ),
+    group: Optional[str] = typer.Option(
+        None,
+        "--group",
+        "-g",
+        help="Filter by tab group name"
+    ),
+    limit: Optional[int] = typer.Option(
+        None,
+        "--limit",
+        "-l",
+        help="Maximum number of URLs to archive"
+    ),
+    batch_size: int = typer.Option(
+        50,
+        "--batch-size",
+        "-b",
+        help="Number of URLs to send to ArchiveBox per batch"
+    ),
+    dry_run: bool = typer.Option(
+        False,
+        "--dry-run",
+        help="Show what would be archived without actually archiving"
+    ),
+    container: str = typer.Option(
+        "archivebox-archivebox-1",
+        "--container",
+        "-c",
+        help="Docker container name for ArchiveBox"
+    ),
+    parallel: int = typer.Option(
+        3,
+        "--parallel",
+        "-p",
+        help="Number of parallel batches to run concurrently"
+    ),
+):
+    """Archive discovered URLs to ArchiveBox and mark as processed.
+
+    Sends URLs to ArchiveBox running in Docker, then marks successfully
+    archived URLs as 'processed' in the database. Batches run in parallel
+    for faster processing.
+    """
+
+    db = TabDatabase()
+
+    try:
+        # Parse type filter
+        tab_type = None
+        if type_filter:
+            try:
+                tab_type = TabType(type_filter.lower())
+            except ValueError:
+                console.print(f"[red]Invalid tab type: {type_filter}[/red]")
+                raise typer.Exit(1)
+
+        # Get discovered tabs
+        tabs = db.list_tabs(
+            tab_type=tab_type,
+            status=TabStatus.DISCOVERED,
+            group=group,
+            limit=limit
+        )
+
+        if not tabs:
+            console.print("[yellow]No discovered tabs found matching the criteria.[/yellow]")
+            return
+
+        console.print(f"[blue]Found {len(tabs)} discovered URL(s) to archive[/blue]")
+
+        if dry_run:
+            console.print("\n[cyan]Would archive the following URLs:[/cyan]")
+            for tab in tabs[:20]:
+                tags_str = f" [tags: {','.join(tab.groups)}]" if tab.groups else ""
+                console.print(f"  {tab.url}{tags_str}")
+            if len(tabs) > 20:
+                console.print(f"  ... and {len(tabs) - 20} more")
+            return
+
+        # Group tabs by their tags for efficient batching
+        # Tabs with the same set of groups can be batched together
+        tabs_by_tags = defaultdict(list)
+        for tab in tabs:
+            # Use frozenset of groups as key (order-independent)
+            tag_key = frozenset(tab.groups) if tab.groups else frozenset()
+            tabs_by_tags[tag_key].append(tab)
+
+        # Build list of all batches to process
+        all_batches: List[Tuple[int, List[str], List[str]]] = []  # (batch_num, urls, tags)
+        batch_num = 0
+
+        for tag_set, group_tabs in tabs_by_tags.items():
+            tags_list = sorted(tag_set) if tag_set else []
+            num_batches = (len(group_tabs) + batch_size - 1) // batch_size
+
+            for batch_idx in range(num_batches):
+                batch_num += 1
+                start_idx = batch_idx * batch_size
+                end_idx = min(start_idx + batch_size, len(group_tabs))
+                batch_tabs = group_tabs[start_idx:end_idx]
+                batch_urls = [t.url for t in batch_tabs]
+                all_batches.append((batch_num, batch_urls, tags_list))
+
+        total_batches = len(all_batches)
+        total_success = 0
+        total_failed = 0
+
+        def run_batch(batch_info: Tuple[int, List[str], List[str]]) -> Tuple[int, List[str], List[str], str]:
+            """Run a single batch and return (batch_num, successful_urls, failed_urls, error)."""
+            batch_num, batch_urls, tags_list = batch_info
+
+            try:
+                cmd = [
+                    "docker", "exec", "-i",
+                    "--user=archivebox",
+                    container,
+                    "archivebox", "add"
+                ]
+
+                if tags_list:
+                    cmd.append(f"--tag={','.join(tags_list)}")
+
+                cmd.extend(batch_urls)
+
+                result = subprocess.run(
+                    cmd,
+                    capture_output=True,
+                    text=True,
+                    timeout=900
+                )
+
+                successful_urls = _parse_archivebox_output(result.stdout, batch_urls)
+                failed_urls = [u for u in batch_urls if u not in successful_urls]
+                return (batch_num, successful_urls, failed_urls, "")
+
+            except subprocess.TimeoutExpired:
+                return (batch_num, [], batch_urls, "timeout")
+            except subprocess.CalledProcessError as e:
+                return (batch_num, [], batch_urls, str(e))
+            except FileNotFoundError:
+                return (batch_num, [], batch_urls, "docker_not_found")
+
+        console.print(f"[blue]Processing {total_batches} batches with {parallel} parallel workers[/blue]")
+
+        with Progress(
+            SpinnerColumn(),
+            TextColumn("[progress.description]{task.description}"),
+            BarColumn(),
+            TaskProgressColumn(),
+            console=console
+        ) as progress:
+
+            task = progress.add_task(f"Archiving URLs ({parallel} parallel)...", total=total_batches)
+
+            with ThreadPoolExecutor(max_workers=parallel) as executor:
+                futures = {executor.submit(run_batch, batch): batch for batch in all_batches}
+
+                for future in as_completed(futures):
+                    batch_num, successful_urls, failed_urls, error = future.result()
+
+                    if error == "docker_not_found":
+                        console.print("[red]Docker not found. Is Docker installed and running?[/red]")
+                        executor.shutdown(wait=False, cancel_futures=True)
+                        raise typer.Exit(1)
+
+                    # Update database for successful URLs
+                    if successful_urls:
+                        db.bulk_update_tab_status(successful_urls, TabStatus.PROCESSED)
+
+                    total_success += len(successful_urls)
+                    total_failed += len(failed_urls)
+
+                    if error:
+                        console.print(f"[red]Batch {batch_num}: {error}[/red]")
+                    elif failed_urls:
+                        console.print(
+                            f"[yellow]Batch {batch_num}: {len(successful_urls)} succeeded, "
+                            f"{len(failed_urls)} failed[/yellow]"
+                        )
+
+                    progress.advance(task)
+
+        # Final summary
+        console.print(f"\n[bold]Archive complete![/bold]")
+        console.print(f"  [green]Archived: {total_success}[/green]")
+        if total_failed > 0:
+            console.print(f"  [red]Failed: {total_failed}[/red]")
+
+    finally:
+        db.close()
+
+
+def _parse_archivebox_output(output: str, submitted_urls: List[str]) -> List[str]:
+    """Parse ArchiveBox output to identify successfully archived URLs.
+
+    ArchiveBox outputs lines like:
+    > https://example.com
+      + [√] Got title...
+
+    We consider a URL successful if it appears in the output and doesn't have
+    obvious error indicators immediately following it.
+
+    Args:
+        output: stdout from archivebox add command
+        submitted_urls: List of URLs that were submitted
+
+    Returns:
+        List of URLs that were successfully archived
+    """
+    if not output:
+        # If no output, assume all succeeded (archivebox may not output on success)
+        return submitted_urls
+
+    successful = []
+    lines = output.split('\n')
+
+    # Track which URLs appear in output with success indicators
+    url_success = {url: True for url in submitted_urls}  # Assume success by default
+
+    current_url = None
+    for line in lines:
+        # Check for URL line (starts with > or contains the URL)
+        if line.startswith('> '):
+            current_url = line[2:].strip()
+        elif line.startswith('> Adding'):
+            # Handle "Adding: url" format
+            if ': ' in line:
+                current_url = line.split(': ', 1)[1].strip()
+
+        # Check for error indicators
+        if current_url and current_url in url_success:
+            if '[X]' in line or 'Error' in line or 'Failed' in line:
+                url_success[current_url] = False
+
+    # Return URLs that succeeded
+    for url in submitted_urls:
+        if url_success.get(url, True):
+            successful.append(url)
+
+    return successful
 
 
 @app.command()

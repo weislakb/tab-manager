@@ -18,6 +18,8 @@ class TabType(str, Enum):
     """Type of tab based on URL analysis."""
     JIRA = "jira"
     CONFLUENCE = "confluence"
+    ZEROHEDGE = "zerohedge"
+    GITHUB = "github"
     OTHER = "other"
 
 
@@ -80,6 +82,14 @@ class Tab(BaseModel):
             confluence_in_path = any(keyword in path for keyword in ['confluence', 'atlassian', 'ibconfluence'])
             if (confluence_in_domain or confluence_in_path) and ('/display/' in path or '/spaces/' in path):
                 return TabType.CONFLUENCE
+
+            # ZeroHedge
+            if 'zerohedge.com' in domain:
+                return TabType.ZEROHEDGE
+
+            # GitHub
+            if 'github.com' in domain:
+                return TabType.GITHUB
 
             return TabType.OTHER
 
